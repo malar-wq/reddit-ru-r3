@@ -1,0 +1,34 @@
+name: Build R3
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['*.swift', '*.py', 'project.rb', 'Podfile', 'build.sh', '.github/workflows/r3.yml']
+permissions:
+  contents: read
+jobs:
+  ios:
+    if: github.event.repository.private == false
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: klanva/RedditRuTranslateBark
+          ref: c63ab36e3da3ee59dae4aae9077248e2f77e6fac
+          path: src
+          persist-credentials: false
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: Test and build translation module
+        run: bash build.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Reddit-RU-R3-module
+          path: dist/
+          if-no-files-found: error
+          retention-days: 3
