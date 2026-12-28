@@ -117,3 +117,68 @@ s=edit(s,'        RRTBSetOriginalText(view, original)','''        if RRTBGetOrig
         RRTBSetOriginalText(view, original)''')
 s=edit(s,'                  let targetView = weakView,','                  SettingsStore.shared.isAutoTranslateEnabled,\n                  let targetView = weakView,')
 p.write_text('import R3Bridge\n'+s)
+import shutil
+core=Path('src/Sources/RedditRuCore')
+shutil.copy('Segments.swift',core)
+shutil.copy('SegmentsTests.swift','src/Tests/RedditRuCoreTests')
+p=core/'TranslationFilter.swift'
+s=p.read_text()
+s=cut(s,'        if lower.hasPrefix("http://")','        if lower.hasPrefix("r/")')
+s=edit(s,'        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)', '''        let trimmed = raw.replacingOccurrences(of: #"(?i)(?:https?://|www\\.)[^\\s<>]+"#, with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)''')
+p.write_text(s)
+p=swift/'AppleTranslationEngine.swift'
+s=p.read_text()
+s=edit(s,'            let translatedMap = await translateBatch(batch)','''            let translatedMap = await translatePosts(batch)''')
+s=edit(s,'    private func translateBatch(','''    private func translatePosts(_ texts: [String]) async -> [String:String] {
+        let version = generation
+        let plans = texts.map { Segments($0) }
+        var seen = Set<String>()
+        let inputs = plans.flatMap { $0.requests }.filter { seen.insert($0).inserted }
+        var answers = [String:String]()
+        for start in stride(from: 0, to: inputs.count, by: 12) {
+            guard version == generation else { return [:] }
+            let group = Array(inputs[start..<min(start+12, inputs.count)])
+            let values = await translateBatch(group)
+            answers.merge(values) { first, _ in first }
+            guard version == generation else { return [:] }
+            if mode == .google ? !googleReady : packStatus != .installed { break }
+            for missing in group where answers[missing]?.isEmpty != false {
+                guard version == generation else { return [:] }
+                let retry = await translateBatch([missing])
+                answers[missing] = retry[missing]
+            }
+        }
+        var result = [String:String]()
+        for (post, plan) in zip(texts, plans) {
+            if plan.requests.contains(where: { answers[$0]?.isEmpty == false }) {
+                result[post] = plan.joined(answers)
+                if plan.requests.allSatisfy({ answers[$0]?.isEmpty == false }), generation == version {
+                    cache.set(result[post]!, for: post)
+                }
+            }
+        }
+        return result
+    }
+
+    private func translateBatch(''')
+s=cut(s,'                if let translated, !translated.isEmpty {','                let callbacks = pendingCallbacks')
+p.write_text(s)
+s=loader.read_text()
+s=edit(s,'    NSDictionary<NSAttributedStringKey, id> *attrs = [base attributesAtIndex:0 effectiveRange:NULL];','''    NSUInteger style = 0;
+    NSRange prefix;
+    if ([base attribute:NSLinkAttributeName atIndex:0 effectiveRange:&prefix] && NSMaxRange(prefix) < base.length) {
+        style = NSMaxRange(prefix);
+        while (style + 1 < base.length && [[NSCharacterSet whitespaceAndNewlineCharacterSet] characterIsMember:[base.string characterAtIndex:style]]) style++;
+    }
+    NSDictionary<NSAttributedStringKey, id> *attrs = [base attributesAtIndex:style effectiveRange:NULL];''')
+s=edit(s,'    return [[NSAttributedString alloc] initWithString:text attributes:clean];','''    NSMutableAttributedString *out = [[NSMutableAttributedString alloc] initWithString:text attributes:clean];
+    [base enumerateAttribute:NSLinkAttributeName inRange:NSMakeRange(0,base.length) options:0 usingBlock:^(id value, NSRange range, BOOL *stop) {
+        if (!value || !range.length) return;
+        NSString *label = [base.string substringWithRange:range];
+        if (![label hasPrefix:@"https://"] && ![label hasPrefix:@"http://"]) return;
+        NSRange found = [text rangeOfString:label];
+        if (found.location != NSNotFound) [out addAttribute:NSLinkAttributeName value:value range:found];
+    }];
+    return out;''')
+loader.write_text(s)

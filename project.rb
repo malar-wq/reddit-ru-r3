@@ -2,7 +2,7 @@ require 'xcodeproj'
 project = Xcodeproj::Project.new('R3.xcodeproj')
 target = project.new_target(:framework, 'R3', :ios, '18.0')
 files = %w[
-  LocalGoogle.swift LayoutRefresh.swift SettingsSheetView.swift
+  Segments.swift LocalGoogle.swift LayoutRefresh.swift SettingsSheetView.swift
   src/Tweak/Swift/AppleTranslationEngine.swift
   src/Tweak/Swift/SettingsStore.swift
   src/Tweak/Swift/ViewTranslationController.swift

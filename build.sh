@@ -5,6 +5,7 @@ xcodebuild -version
 xcrun --sdk iphoneos --show-sdk-version
 python3 prepare.py
 (cd src && swift test)
+ruby -rxcodeproj -e "puts Xcodeproj::VERSION" || gem install xcodeproj --user-install --no-document
 ruby project.rb
 pod install
 xcodebuild -workspace R3.xcworkspace -scheme R3 -configuration Release \
