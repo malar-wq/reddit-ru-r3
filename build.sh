@@ -30,7 +30,7 @@ cp Podfile.lock dist/
 cp "Pods/Target Support Files/Pods-R3/Pods-R3-acknowledgements.markdown" dist/NOTICE.md
 codesign --force --sign - --timestamp=none "$lib"
 codesign --verify "$lib"
-lipo -verify_arch arm64 "$lib"
+lipo "$lib" -verify_arch arm64
 otool -L "$lib" > dist/dependencies.txt
 cat dist/dependencies.txt
 if grep -E '@rpath/' dist/dependencies.txt | grep -Ev 'RedditRuTranslateBark|libswift'; then exit 1; fi
