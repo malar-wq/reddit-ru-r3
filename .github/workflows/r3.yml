@@ -24,8 +24,12 @@ jobs:
       - uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: latest-stable
-      - name: Test and build translation module
-        run: bash build.sh
+      - name: Prepare sources and run tests
+        run: bash build.sh test
+      - name: Generate project and resolve ML Kit
+        run: bash build.sh pods
+      - name: Compile module and check dependencies
+        run: bash build.sh build
       - uses: actions/upload-artifact@v6
         with:
           name: Reddit-RU-R3-module

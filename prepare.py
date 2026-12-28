@@ -182,3 +182,7 @@ s=edit(s,'    return [[NSAttributedString alloc] initWithString:text attributes:
     }];
     return out;''')
 loader.write_text(s)
+p=swift/'ViewTranslationController.swift'
+s=edit(p.read_text(),'        let sheet = SettingsSheetView { [weak self] in','''        let items = ReadingSnapshot.capture(window: hostWindow)
+        let sheet = SettingsSheetView(items: items) { [weak self] in''')
+p.write_text(s)
