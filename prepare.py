@@ -186,3 +186,15 @@ p=swift/'ViewTranslationController.swift'
 s=edit(p.read_text(),'        let sheet = SettingsSheetView { [weak self] in','''        let items = ReadingSnapshot.capture(window: hostWindow)
         let sheet = SettingsSheetView(items: items) { [weak self] in''')
 p.write_text(s)
+# Keep inline media, badges and their offsets intact. FullReader can still
+# show the translated string when changing the source would lose attachments.
+s=edit(p.read_text(),'        RRTBSetTranslatedText(view, formatted)','''        RRTBSetTranslatedText(view, formatted)
+        if expectedOriginal.contains("\\u{FFFC}") { return }
+        if let rich = baseAttributed ?? RRTBReadAttributedFromCustomView(view) {
+            var containsMedia = false
+            rich.enumerateAttribute(.attachment, in: NSRange(location: 0, length: rich.length)) { value, _, stop in
+                if value != nil { containsMedia = true; stop.pointee = true }
+            }
+            if containsMedia { return }
+        }''')
+p.write_text(s)

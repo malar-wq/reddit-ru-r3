@@ -3,7 +3,7 @@ import Foundation
 /// Preserve URL spans and paragraph boundaries, including empty lines.
 public struct Segments {
     private static let protected = try! NSRegularExpression(
-        pattern: #"(?i)(?:https?://|www\.)[^\s<>]+|[\r\n\u2028\u2029]+"#)
+        pattern: #"(?i)^(?:\[[^\]\r\n]{1,28}\]){1,8}|[ \t]+\|[ \t]+|(?:https?://|www\.)[^\s<>]+|[\r\n\u2028\u2029]+"#)
     private var pieces: [(String, Bool)] = []
     public var requests: [String] { pieces.compactMap { $0.1 ? $0.0 : nil } }
     public init(_ text: String) {

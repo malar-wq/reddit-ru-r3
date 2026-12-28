@@ -20,6 +20,24 @@ final class LayoutRefresh {
         }
     }
 
+    // A side thumbnail and its caption share a row. Let the host position
+    // the preview and flair, without requesting a new list layout.
+    private func hasSidePreview(_ cell: UIView) -> Bool {
+        let width = cell.bounds.width
+        guard width > 0 else { return false }
+        var stack = cell.subviews
+        while let node = stack.popLast() {
+            guard !node.isHidden, node.alpha > 0.01 else { continue }
+            if node is UIImageView {
+                let rect = node.convert(node.bounds, to: cell)
+                if rect.width >= 55, rect.height >= 45, rect.width < width * 0.55,
+                   rect.midX > width * 0.62, rect.intersects(cell.bounds) { return true }
+            }
+            stack.append(contentsOf: node.subviews)
+        }
+        return false
+    }
+
     private func resize(_ cell: UIView, in list: UIScrollView) {
         // Avoid changing the user's expanded/collapsed thread state.
         if let grid = list as? UICollectionView, let item = cell as? UICollectionViewCell {
@@ -56,6 +74,15 @@ final class LayoutRefresh {
         var lists = Set<UIScrollView>()
         for view in pending {
             guard view.window != nil else { retryAfterInsertion(view); continue }
+            var owner: UIView? = view
+            while let node = owner, !(node is UICollectionViewCell || node is UITableViewCell) {
+                owner = node.superview
+            }
+            if let owner, hasSidePreview(owner) {
+                view.setNeedsLayout()
+                owner.setNeedsLayout()
+                continue
+            }
             var cell: UIView?
             var parent: UIView? = view
             while let node = parent {
